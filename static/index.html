@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Image Worker API</title>
+            <title>Image &amp; Document Upload API</title>
     <style>
         * {
             margin: 0;
@@ -231,11 +231,11 @@
 <body>
     <div class="container">
         <header>
-            <h1>🖼️ Image Worker API</h1>
-            <p class="version">v1.0.0 • High Performance Image Upload Server</p>
+            <h1>🖼️ Image &amp; Document Upload</h1>
+            <p class="version">v1.1.0 • Images + PDF / Office documents</p>
         </header>
 
-        <!-- Upload Section -->
+        <!-- Image upload -->
         <div class="card">
             <h2><span class="method post">POST</span><span class="endpoint">/api/upload</span></h2>
             
@@ -265,13 +265,42 @@
             <div id="results"></div>
         </div>
 
+        <!-- Document upload -->
+        <div class="card">
+            <h2><span class="method post">POST</span><span class="endpoint">/api/upload/documents</span></h2>
+            <p style="color:#888;font-size:0.9rem;margin-bottom:16px;">PDF, Word, Excel, PowerPoint, ODF, RTF, TXT, CSV. Files are served at <code style="color:#00ffaa;">/uploads/.../documents/...</code> — open the URL after deploy (PDF in browser; Office may download).</p>
+
+            <div class="upload-zone" id="docUploadZone">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#00d9ff" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
+                </svg>
+                <p>Drop documents here or click to select</p>
+                <p style="font-size: 0.8rem; color: #666;">.pdf .doc .docx .xls .xlsx .ppt .pptx .odt .ods .odp .rtf .txt .csv • Max 50MB</p>
+                <input type="file" id="docFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.rtf,.txt,.csv,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple>
+            </div>
+
+            <div class="preview-grid" id="docPreview"></div>
+            <button class="btn btn-primary" id="docUploadBtn" disabled>Upload documents</button>
+            <div class="loading" id="docLoading">
+                <div class="spinner"></div>
+                <p>Uploading documents...</p>
+            </div>
+            <div id="docResults"></div>
+        </div>
+
         <!-- API Documentation -->
         <div class="card">
             <h2>📚 API Endpoints</h2>
             <div class="api-info">
                 <div class="api-item">
                     <p><span class="method post">POST</span> <code>/api/upload</code></p>
-                    <p style="color: #888; font-size: 0.85rem; margin-top: 5px;">Upload single or multiple images</p>
+                    <p style="color: #888; font-size: 0.85rem; margin-top: 5px;">Upload single or multiple images (field <code>images</code>)</p>
+                </div>
+                <div class="api-item">
+                    <p><span class="method post">POST</span> <code>/api/upload/documents</code></p>
+                    <p style="color: #888; font-size: 0.85rem; margin-top: 5px;">PDF / Office / ODF / RTF / TXT / CSV (field <code>documents</code>)</p>
                 </div>
                 <div class="api-item">
                     <p><span class="method delete">DELETE</span> <code>/api/upload/:id</code></p>
@@ -283,7 +312,7 @@
                 </div>
                 <div class="api-item">
                     <p><span class="method get">GET</span> <code>/uploads/*</code></p>
-                    <p style="color: #888; font-size: 0.85rem; margin-top: 5px;">Get uploaded image</p>
+                    <p style="color: #888; font-size: 0.85rem; margin-top: 5px;">Public URL for any uploaded file (images + documents)</p>
                 </div>
             </div>
         </div>
@@ -292,24 +321,28 @@
         <div class="card">
             <h2>💻 Code Examples</h2>
             <pre>
-// cURL
+// cURL — image
 curl -X POST {BASE_URL}/api/upload \
   -H "X-API-Key: your-api-key" \
   -F "images=@photo.jpg"
 
-// JavaScript
-const formData = new FormData();
-formData.append('images', file);
+// cURL — document (PDF, Word, …)
+curl -X POST {BASE_URL}/api/upload/documents \
+  -H "X-API-Key: your-api-key" \
+  -F "documents=@report.pdf"
 
-fetch('{BASE_URL}/api/upload', {
+// JavaScript — document
+const fd = new FormData();
+fd.append('documents', file);
+fetch('{BASE_URL}/api/upload/documents', {
   method: 'POST',
   headers: { 'X-API-Key': 'your-api-key' },
-  body: formData
+  body: fd
 });</pre>
         </div>
 
         <footer>
-            Image Worker API • Built with Go + Fiber
+            Image &amp; Document API • Go + Fiber
         </footer>
     </div>
 
@@ -403,27 +436,27 @@ fetch('{BASE_URL}/api/upload', {
 
             if (data.success) {
                 if (data.files) {
-                    // Multiple files
                     div.innerHTML = `<h3>✅ Uploaded ${data.count} file(s)</h3>`;
                     data.files.forEach(file => {
+                        const ar = file.aspect_ratio != null ? ` | aspect ${file.aspect_ratio}` : '';
                         div.innerHTML += `
                             <p><strong>ID:</strong> ${file.id}</p>
                             <p><strong>URL:</strong> <a href="${file.url}" target="_blank" class="result-url">${file.url}</a></p>
-                            <p><strong>Size:</strong> ${(file.size/1024).toFixed(2)} KB | ${file.width}x${file.height}</p>
-                            <img src="${file.url}" class="result-image">
+                            <p><strong>Size:</strong> ${(file.size/1024).toFixed(2)} KB${ar}</p>
+                            <img src="${file.url}" class="result-image" alt="">
                             <hr style="border-color: rgba(255,255,255,0.1); margin: 15px 0;">
                         `;
                     });
                 } else {
-                    // Single file
+                    const ar = data.aspect_ratio != null ? ` | aspect ${data.aspect_ratio}` : '';
                     div.innerHTML = `
                         <h3>✅ Upload Successful</h3>
                         <p><strong>ID:</strong> ${data.id}</p>
                         <p><strong>URL:</strong> <a href="${data.url}" target="_blank" class="result-url">${data.url}</a></p>
                         ${data.thumb ? `<p><strong>Thumbnail:</strong> <a href="${data.thumb}" target="_blank" class="result-url">${data.thumb}</a></p>` : ''}
-                        <p><strong>Size:</strong> ${(data.size/1024).toFixed(2)} KB | ${data.width}x${data.height}</p>
+                        <p><strong>Size:</strong> ${(data.size/1024).toFixed(2)} KB${ar}</p>
                         <pre>${JSON.stringify(data, null, 2)}</pre>
-                        <img src="${data.url}" class="result-image">
+                        <img src="${data.url}" class="result-image" alt="">
                     `;
                 }
             } else {
@@ -435,6 +468,101 @@ fetch('{BASE_URL}/api/upload', {
 
             results.appendChild(div);
         }
+
+        function showDocResult(data, success) {
+            const div = document.createElement('div');
+            div.className = `result ${success && data.success ? 'success' : 'error'}`;
+            if (data.success) {
+                if (data.files) {
+                    div.innerHTML = `<h3>✅ Uploaded ${data.count} document(s)</h3>`;
+                    data.files.forEach(f => {
+                        div.innerHTML += docResultBlock(f);
+                    });
+                } else {
+                    div.innerHTML = `<h3>✅ Document uploaded</h3>` + docResultBlock(data);
+                }
+            } else {
+                div.innerHTML = `<h3>❌ Error</h3><p>${data.error || 'Upload failed'}</p>`;
+            }
+            document.getElementById('docResults').appendChild(div);
+        }
+
+        function docResultBlock(f) {
+            const isPdf = (f.content_type && f.content_type.indexOf('pdf') >= 0) || (f.url && /\.pdf($|\?)/i.test(f.url));
+            return `
+                <p><strong>ID:</strong> ${f.id}</p>
+                <p><strong>Original name:</strong> ${escapeHtml(f.filename || '')}</p>
+                <p><strong>Type:</strong> ${escapeHtml(f.content_type || '')}</p>
+                <p><strong>URL:</strong> <a href="${f.url}" target="_blank" rel="noopener" class="result-url">${f.url}</a></p>
+                <p><strong>Size:</strong> ${(f.size/1024).toFixed(2)} KB</p>
+                ${isPdf ? `<iframe src="${f.url}" title="PDF preview" style="width:100%;min-height:420px;border:1px solid rgba(255,255,255,0.15);border-radius:8px;margin-top:12px;background:#111;"></iframe>` : ''}
+                <hr style="border-color: rgba(255,255,255,0.1); margin: 15px 0;">
+            `;
+        }
+
+        function escapeHtml(s) {
+            const d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+
+        // —— Documents ——
+        const docUploadZone = document.getElementById('docUploadZone');
+        const docFileInput = document.getElementById('docFileInput');
+        const docPreview = document.getElementById('docPreview');
+        const docUploadBtn = document.getElementById('docUploadBtn');
+        const docLoading = document.getElementById('docLoading');
+        let docSelected = [];
+
+        docUploadZone.addEventListener('click', () => docFileInput.click());
+        docUploadZone.addEventListener('dragover', (e) => { e.preventDefault(); docUploadZone.classList.add('dragover'); });
+        docUploadZone.addEventListener('dragleave', () => docUploadZone.classList.remove('dragover'));
+        docUploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            docUploadZone.classList.remove('dragover');
+            handleDocFiles(e.dataTransfer.files);
+        });
+        docFileInput.addEventListener('change', (e) => handleDocFiles(e.target.files));
+
+        function handleDocFiles(files) {
+            docSelected = [];
+            docPreview.innerHTML = '';
+            for (let file of files) {
+                docSelected.push(file);
+                const p = document.createElement('p');
+                p.style.cssText = 'padding:8px;background:rgba(0,0,0,0.25);border-radius:8px;font-size:0.85rem;word-break:break-all;';
+                p.textContent = file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+                docPreview.appendChild(p);
+            }
+            docUploadBtn.disabled = docSelected.length === 0;
+        }
+
+        docUploadBtn.addEventListener('click', async () => {
+            if (docSelected.length === 0) return;
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) { alert('Please enter API Key'); return; }
+            docLoading.classList.add('show');
+            docUploadBtn.disabled = true;
+            document.getElementById('docResults').innerHTML = '';
+            try {
+                const formData = new FormData();
+                docSelected.forEach(f => formData.append('documents', f));
+                const response = await fetch('/api/upload/documents', {
+                    method: 'POST',
+                    headers: { 'X-API-Key': apiKey },
+                    body: formData
+                });
+                const data = await response.json();
+                showDocResult(data, response.ok);
+            } catch (err) {
+                showDocResult({ success: false, error: err.message }, false);
+            }
+            docLoading.classList.remove('show');
+            docUploadBtn.disabled = false;
+            docSelected = [];
+            docPreview.innerHTML = '';
+            docFileInput.value = '';
+        });
 
         // Update code examples with current URL
         document.querySelectorAll('pre').forEach(pre => {

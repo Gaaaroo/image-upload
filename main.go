@@ -118,7 +118,7 @@ func main() {
 	api.Get("/health", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"status":  "ok",
-			"version": "1.0.0",
+			"version": "1.1.0",
 		})
 	})
 
@@ -135,6 +135,8 @@ func main() {
 	// Single API for both single and multiple uploads
 	// Field name: "images" (can be 1 or more files)
 	upload.Post("/", handlers.Upload(cfg))
+	// Documents: PDF, Word, Excel, PowerPoint, ODF, RTF, TXT, CSV — field name: "documents"
+	upload.Post("/documents", handlers.UploadDocuments(cfg))
 	upload.Delete("/:id", handlers.DeleteImage(cfg))
 
 	// Start server

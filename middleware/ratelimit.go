@@ -166,8 +166,8 @@ func secureCompare(a, b string) bool {
 // SecurityHeaders adds security headers to responses
 func SecurityHeaders() fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		// Prevent clickjacking
-		c.Set("X-Frame-Options", "DENY")
+		// Same-origin framing only (allows PDF preview in iframe on this host)
+		c.Set("X-Frame-Options", "SAMEORIGIN")
 		
 		// Prevent MIME type sniffing
 		c.Set("X-Content-Type-Options", "nosniff")
@@ -179,7 +179,7 @@ func SecurityHeaders() fiber.Handler {
 		c.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		
 		// Content Security Policy for API
-		c.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		c.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'self'")
 		
 		return c.Next()
 	}
