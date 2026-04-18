@@ -1,0 +1,42 @@
+# Binaries
+image-worker
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary
+*.test
+
+# Output of go coverage
+*.out
+
+# Uploads
+uploads/
+!uploads/.gitkeep
+
+# Environment
+.env
+.env.local
+.env.production
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Docker
+nginx/cache/
+
+# Temporary files
+tmp/
+temp/

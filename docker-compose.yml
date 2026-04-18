@@ -1,0 +1,33 @@
+services:
+  api:
+    build: .
+    container_name: image-worker-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=${PORT:-3070}
+      - PRODUCTION=${PRODUCTION:-true}
+      - PREFORK=false
+      - UPLOAD_DIR=/app/uploads
+      - BASE_URL=${BASE_URL:-http://localhost:3070}
+      - MAX_FILE_SIZE=${MAX_FILE_SIZE:-52428800}
+      - MAX_WIDTH=${MAX_WIDTH:-1920}
+      - MAX_HEIGHT=${MAX_HEIGHT:-1920}
+      - QUALITY=${QUALITY:-85}
+      - CREATE_THUMB=${CREATE_THUMB:-true}
+      - THUMB_WIDTH=${THUMB_WIDTH:-400}
+      - API_KEY=${API_KEY}
+      - RATE_LIMIT=${RATE_LIMIT:-100}
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - ./uploads:/app/uploads
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - "${PORT:-3070}:${PORT:-3070}"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${PORT:-3070}/api/health"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
